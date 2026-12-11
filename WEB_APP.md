@@ -128,18 +128,21 @@ does not migrate hosting or provision an always-on service.
 
 ## Vercel and origins
 
-The public [web app](https://siftagent-five.vercel.app/app/) is linked from the
-official website. It opens without the Vercel login used to protect branch previews.
-The existing Vercel static deployment serves `/app/` as a signed-out interface.
-It cannot run the long-lived polling bot or access its SQLite database. A static
-deployment alone is **not** a working backend. For this milestone, the bot's
-optional HTTP server serves the same `dist/app` files alongside `/api` on one
-origin. The Telegram sign-in link points to that runtime.
+The working web app lives at **https://app.siftagent.tech/app/**. That origin is
+served by the bot's own HTTP server (behind Caddy for HTTPS; see the bot's
+`docs/hosting.md`), which serves these `dist/app` files and `/api` together.
+Every "Open app" link on the public website points there, and the bot's `/web`
+sign-in links use the same origin because the bot sets `SIFT_WEB_ORIGIN` to it.
 
-When hosting is configured later, the app and `/api` must share one trusted HTTPS
-origin (directly or through a reverse proxy). No cross-origin cookie workaround,
-bot token in frontend code, or permissive CORS is used. Do not add the Telegram
-token to Vercel frontend configuration.
+The Vercel deployment hosts the public website only. It still contains a copy of
+`/app/`, but that copy is signed-out: Vercel cannot run the long-lived polling
+bot or reach its SQLite database, so no website link opens it.
+Until the bot server for `app.siftagent.tech` is running, those links will not
+load; deploy this change to Vercel only once it is.
+
+The app and `/api` must share one trusted HTTPS origin. No cross-origin cookie
+workaround, `/api` proxy on Vercel, bot token in frontend code, or permissive
+CORS is used. Do not add the Telegram token to Vercel configuration.
 
 ## Access and privacy
 

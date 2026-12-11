@@ -35,8 +35,9 @@ No wallet connection. No custody. No trade execution.
 
 The new web app is at `dist/app/`. It shares Sift-bot's backend instead of
 duplicating the screening engine. See [WEB_APP.md](WEB_APP.md) for sign-in,
-setup, security boundaries and verified functionality. A static Vercel deploy
-shows the interface; functional sessions require the bot's optional web server.
+setup, security boundaries and verified functionality. The working app is served
+by the bot runtime at https://app.siftagent.tech/app/, and the website's "Open app"
+links point there. Vercel hosts the website only.
 
 Built with HTML, CSS and JavaScript.
 
@@ -56,7 +57,8 @@ Then open http://localhost:4173 in your browser.
    `dist` as the output directory and skips installation and build commands.
 4. No environment variables are needed. Select **Deploy**.
 
-This deploys the website. The Telegram bot runs separately.
+This deploys the website. The Telegram bot and the working web app run
+separately on the bot server at `app.siftagent.tech`.
 
 After deployment, open the Vercel project's **Settings → Domains** to connect
 a domain you own. Follow the DNS records Vercel supplies for that domain.
@@ -103,7 +105,7 @@ Screenshots are written to `artifacts/browser/` and uploaded by GitHub Actions.
 ## Links
 
 - [Official website](https://siftagent-five.vercel.app/)
-- [Web app](https://siftagent-five.vercel.app/app/) — Telegram sign-in requires the running bot web backend.
+- [Web app](https://app.siftagent.tech/app/) — served by the bot runtime; sign in with `/web` in Telegram.
 - [Telegram bot](https://t.me/SiftAgentbot)
 - [Documentation](https://siftagent.gitbook.io/sift/)
 - [Bot repository](https://github.com/Damianonyx/Sift-bot)

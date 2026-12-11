@@ -4,6 +4,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const http = require('node:http');
 const { chromium } = require('playwright');
+// The workspace is served by the bot runtime on its own origin, not by Vercel.
+const APP_URL = 'https://app.siftagent.tech/app/';
 const root = path.resolve(__dirname, '../dist');
 const artifacts = path.resolve(__dirname, '../artifacts/browser');
 const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.jpg':'image/jpeg', '.png':'image/png', '.woff':'font/woff', '.webmanifest':'application/manifest+json' };
@@ -30,7 +32,7 @@ const server = http.createServer(async (req,res) => {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Overflow at ${width}px`);
       assert.match(await page.locator('h1').innerText(),/Find coins that\s+match your rules\./);
       const bounds=await page.locator('#hero-title').boundingBox();assert(bounds.x>=0&&bounds.x+bounds.width<=width,`Heading clipped at ${width}px`);
-      assert(await page.locator('.header-actions a[href="/app/"]').isVisible(),'Open app must stay visible on mobile');
+      assert(await page.locator(`.header-actions a[href="${APP_URL}"]`).isVisible(),'Open app must stay visible on mobile');
       assert(await page.locator('#motion').isVisible());
       await page.screenshot({path:path.join(artifacts,`sift-${width}.png`),fullPage:true});
       console.log(`PASS layout, heading and app entry point ${width}px`);
@@ -52,13 +54,13 @@ const server = http.createServer(async (req,res) => {
     await page.locator('.menu-toggle').click();await page.setViewportSize({width:1440,height:1000});
     // The menu closes on the media-query change, which only fires once a frame renders at the wider size.
     await page.waitForFunction(()=>document.querySelector('.menu-toggle').getAttribute('aria-expanded')==='false');await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.menu-toggle').getAttribute('aria-expanded'),'false');
-    for(const selector of ['.header-actions a[href="/app/"]','.welcome-actions a[href="/app/"]','.product-window a[href="/app/"]','.closing-actions a[href="/app/"]']){
-      await page.goto(origin);await page.locator(selector).click();await page.waitForURL(u=>u.pathname==='/app/');assert(await page.locator('#criteria-form').isVisible());
-    }
+    await page.goto(origin);
+    for(const area of ['.header-actions','.welcome-actions','.product-window','.closing-actions'])assert(await page.locator(`${area} a[href="${APP_URL}"]`).first().isVisible(),`${area} must link to the hosted workspace`);
+    assert.equal(await page.locator('a[href^="/app"]').count(),0,'No website link may open the signed-out Vercel copy of the app');
     console.log('PASS mobile menu, FAQ, internal links and website-to-app navigation');
     const reduced=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844}});const rp=await reduced.newPage();await rp.goto(origin);await rp.waitForSelector('.mascot-card.ready');assert.equal(await rp.locator('#motion').getAttribute('aria-pressed'),'true');
     const fallback=await browser.newContext();await fallback.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null;});const fp=await fallback.newPage();await fp.goto(origin);assert(await fp.locator('.scene-fallback').isVisible());assert(!await fp.locator('#motion').isVisible());
-    const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const np=await noJS.newPage();await np.goto(origin);assert(await np.locator('#hero-title').isVisible());assert(await np.locator('.scene-fallback').isVisible());assert(await np.locator('.header-actions a[href="/app/"]').isVisible());assert(!await np.locator('#motion').isVisible());
+    const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const np=await noJS.newPage();await np.goto(origin);assert(await np.locator('#hero-title').isVisible());assert(await np.locator('.scene-fallback').isVisible());assert(await np.locator(`.header-actions a[href="${APP_URL}"]`).isVisible());assert(!await np.locator('#motion').isVisible());
     assert.deepEqual(errors,[]);console.log('PASS reduced motion, no-canvas/no-JS fallbacks and no browser errors or missing assets');
   } finally {await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
